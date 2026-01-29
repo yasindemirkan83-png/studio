@@ -11,10 +11,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useAuth } from '@/components/app/auth-provider';
-import { auth } from '@/lib/firebase/client';
+import { useUser, useAuth as useFirebaseAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
-import { useRouter } from 'next/navigation';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
@@ -81,12 +79,11 @@ function FeedbackDialog() {
 
 
 export function UserNav() {
-  const { user } = useAuth();
-  const router = useRouter();
+  const { user } = useUser();
+  const auth = useFirebaseAuth();
 
   const handleSignOut = async () => {
     await signOut(auth);
-    router.push('/login');
   };
 
   if (!user) {

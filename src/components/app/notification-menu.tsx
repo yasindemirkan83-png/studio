@@ -10,9 +10,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { useAuth } from '@/components/app/auth-provider';
+import { useUser, useCollection, useFirebase, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { Bell, PlusCircle, Check } from 'lucide-react';
-import { useCollection, useFirebase, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { collection, query, orderBy, limit, doc } from 'firebase/firestore';
 import { useMemo } from 'react';
 import { Badge } from '../ui/badge';
@@ -32,7 +31,7 @@ export interface Notification {
 }
 
 export function NotificationMenu() {
-  const { user } = useAuth();
+  const { user } = useUser();
   const { firestore } = useFirebase();
 
   const notificationsColRef = useMemoFirebase(() => {

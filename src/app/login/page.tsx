@@ -1,11 +1,9 @@
 'use client';
 
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
-import { auth } from '@/lib/firebase/client';
+import { useAuth as useFirebaseAuth, useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Shield } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/components/app/auth-provider';
 
 function GoogleIcon() {
     return (
@@ -19,8 +17,8 @@ function GoogleIcon() {
 }
 
 export default function LoginPage() {
-  const { user } = useAuth();
-  const router = useRouter();
+  const { user } = useUser();
+  const auth = useFirebaseAuth();
 
   const handleSignIn = async () => {
     const provider = new GoogleAuthProvider();

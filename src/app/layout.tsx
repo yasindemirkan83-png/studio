@@ -1,11 +1,19 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
-import { AuthProvider } from '@/components/app/auth-provider';
+import { FirebaseClientProvider } from '@/firebase';
+import { AuthGuard } from '@/components/app/auth-guard';
 
 export const metadata: Metadata = {
   title: 'ANFA Shift Tracker',
   description: 'ANFA Güvenlik Vardiya Takip Uygulaması',
+  manifest: '/manifest.json',
+  themeColor: '#0f172a',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'ANFA Vardiya',
+  },
 };
 
 export default function RootLayout({
@@ -16,6 +24,7 @@ export default function RootLayout({
   return (
     <html lang="tr" className="dark">
       <head>
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"
@@ -28,7 +37,9 @@ export default function RootLayout({
         />
       </head>
       <body className="font-body antialiased">
-        <AuthProvider>{children}</AuthProvider>
+        <FirebaseClientProvider>
+          <AuthGuard>{children}</AuthGuard>
+        </FirebaseClientProvider>
         <Toaster />
       </body>
     </html>
