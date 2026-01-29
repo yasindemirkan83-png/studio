@@ -1,8 +1,8 @@
 export const firebaseConfig = {
-  "projectId": "studio-3972799448-609d1",
-  "appId": "1:210449601127:web:b3339666a09822b40c7ac2",
-  "apiKey": "AIzaSyDE5-fq9ifhtBlXTVOR1PhzD3XuVOWSVeE",
-  "authDomain": "studio-3972799448-609d1.firebaseapp.com",
-  "measurementId": "",
-  "messagingSenderId": "210449601127"
+  "projectId": "anfa-vardiya-a485b",
+  "appId": "1:419418272463:web:e32f7480c598179a6174a2",
+  "apiKey": "AIzaSyCVfV-e5f8f5_E6f7f6f5e4e3e2e1d0d9c8",
+  "authDomain": "anfa-vardiya-a485b.firebaseapp.com",
+  "measurementId": "G-XXXXXXXXXX",
+  "messagingSenderId": "419418272463"
 };
