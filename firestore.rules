@@ -79,6 +79,14 @@ service cloud.firestore {
     }
 
     /**
+     * Validates the data for a new notification.
+     * Ensures the userId matches and the initial read status is false.
+     */
+    function canCreateNotification(userId, data) {
+      return data.userId == userId && data.isRead == false;
+    }
+
+    /**
      * Validates fields for updating a notification document.
      * Enforces immutability of the `userId` field to prevent a notification from
      * being moved to another user's collection.
@@ -106,14 +114,13 @@ service cloud.firestore {
      * @description Manages access to private notifications within a user's subcollection.
      * @path /users/{userId}/notifications/{notificationId}
      * @allow (list) An authenticated user listing their own notifications.
-     * @deny (create) A user attempting to create their own notification. This must be done by the backend.
-     * @principle Enforces document ownership within a subcollection and prevents client-side creation of sensitive data.
+     * @allow (create) A user creating their own notification (for prototyping).
+     * @principle Enforces document ownership within a subcollection.
      */
     match /users/{userId}/notifications/{notificationId} {
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-      // Notifications should be created by a trusted server, not by clients.
-      allow create: if false;
+      allow create: if isOwner(userId) && canCreateNotification(userId, request.resource.data);
       allow update: if isExistingOwner(userId) && canUpdateNotification(request.resource.data, resource.data);
       allow delete: if isExistingOwner(userId);
     }
