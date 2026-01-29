@@ -14,7 +14,7 @@ import {
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Bot, Home, Shield } from 'lucide-react';
-import { FeedbackPopover } from './feedback-popover';
+import { UserNav } from './user-nav';
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -53,7 +53,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         <SidebarInset>
             <header className="flex items-center justify-between p-4 border-b h-16 md:justify-end">
                 <SidebarTrigger className="md:hidden" />
-                <FeedbackPopover />
+                <UserNav />
             </header>
             <main className="p-2 md:p-4">
                 <div className="max-w-xl mx-auto">
