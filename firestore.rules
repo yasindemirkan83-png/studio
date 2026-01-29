@@ -1,0 +1,121 @@
+/**
+ * This ruleset enforces a strict user-ownership model for a notification system.
+ *
+ * Core Philosophy:
+ * A user has complete control over their own data and no visibility into anyone else's.
+ * This is a foundational pattern for applications with private user-specific content.
+ *
+ * Data Structure:
+ * All user data is nested under a top-level `users` collection. Each user's
+ * profile is located at `/users/{userId}`, and their personal notifications are
+ * stored in a subcollection at `/users/{userId}/notifications/{notificationId}`.
+ * This hierarchical structure is optimal for security rules, as ownership is
+ * determined by the document path, eliminating the need for extra database reads.
+ *
+ * Key Security Decisions:
+ * - User Isolation: Rules strictly prevent users from reading, writing, or even
+ *   knowing about the existence of other users' data.
+ * - No User Listing: It is not possible to query the top-level `/users` collection,
+ *   protecting user privacy.
+ * - Backend-Generated Notifications: Users can read, update (e.g., mark as read),
+ *   and delete their notifications, but they cannot create them. This ensures
+ *   notifications are only sent from a trusted backend server process using the
+ *   Admin SDK, preventing users from creating fake or spam notifications.
+ *
+ * Denormalization for Authorization:
+ * The data model places notifications within a user's document tree. This design
+ * encodes ownership directly into the document path (`/users/{userId}/...`),
+ * which is the most performant and secure way to write rules. The `userId` is
+ * denormalized onto the notification document itself to support potential backend
+ * queries, and rules ensure this field cannot be mutated after creation.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper Functions
+    // ------------------------------------
+
+    /**
+     * Checks if the user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the currently authenticated user's UID matches the requested userId.
+     * This is the primary function for enforcing data ownership.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * A robust check for update/delete operations, ensuring the user is the owner
+     * AND that the document they are trying to modify actually exists.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * Validates required fields for creating a user document.
+     * Enforces that the document's internal `id` matches its path `userId`.
+     * This maintains relational integrity. In Prototyping Mode, we do not validate
+     * other data fields like 'email' or 'username'.
+     */
+    function canCreateUser(userId, data) {
+      return data.id == userId;
+    }
+
+    /**
+     * Validates fields for updating a user document.
+     * Enforces immutability of the critical `id` field to prevent re-assigning
+     * the user profile to a different user.
+     */
+    function canUpdateUser(data, existingData) {
+      return data.id == existingData.id;
+    }
+
+    /**
+     * Validates fields for updating a notification document.
+     * Enforces immutability of the `userId` field to prevent a notification from
+     * being moved to another user's collection.
+     */
+    function canUpdateNotification(data, existingData) {
+      return data.userId == existingData.userId;
+    }
+
+    /**
+     * @description Manages access to user profile documents.
+     * @path /users/{userId}
+     * @allow (create) An authenticated user creating their own user profile document.
+     * @deny (get) An authenticated user trying to read another user's profile.
+     * @principle Restricts access to a user's own data tree and allows self-creation of a profile.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && canCreateUser(userId, request.resource.data);
+      allow update: if isExistingOwner(userId) && canUpdateUser(request.resource.data, resource.data);
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Manages access to private notifications within a user's subcollection.
+     * @path /users/{userId}/notifications/{notificationId}
+     * @allow (list) An authenticated user listing their own notifications.
+     * @deny (create) A user attempting to create their own notification. This must be done by the backend.
+     * @principle Enforces document ownership within a subcollection and prevents client-side creation of sensitive data.
+     */
+    match /users/{userId}/notifications/{notificationId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      // Notifications should be created by a trusted server, not by clients.
+      allow create: if false;
+      allow update: if isExistingOwner(userId) && canUpdateNotification(request.resource.data, resource.data);
+      allow delete: if isExistingOwner(userId);
+    }
+  }
+}
